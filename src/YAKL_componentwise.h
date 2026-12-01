@@ -251,6 +251,51 @@ namespace yakl {
       return binary( l , r , OrOp{} );
     }
 
+    struct MinimumOp{
+      template <class V1,class V2> requires std::is_arithmetic_v<V1> && std::is_arithmetic_v<V2>
+      KOKKOS_INLINE_FUNCTION std::common_type_t<V1,V2> operator()(V1 l,V2 r)const {
+        using T = std::common_type_t<V1,V2>;
+        return Kokkos::min(static_cast<T>(l),static_cast<T>(r));
+      }
+    };
+    template <class V1, class V2> requires (!has_array_operand<V1,V2>)
+    KOKKOS_INLINE_FUNCTION auto minimum( V1 const & l , V2 const & r ) {
+      return binary( l , r , MinimumOp{} );
+    }
+    template <class V1, class V2> requires has_array_operand<V1,V2>
+    inline auto minimum( V1 const & l , V2 const & r ) {
+      return binary( l , r , MinimumOp{} );
+    }
+
+    struct MaximumOp{
+      template <class V1,class V2> requires std::is_arithmetic_v<V1> && std::is_arithmetic_v<V2>
+      KOKKOS_INLINE_FUNCTION std::common_type_t<V1,V2> operator()(V1 l,V2 r)const {
+        using T = std::common_type_t<V1,V2>;
+        return Kokkos::max(static_cast<T>(l),static_cast<T>(r));
+      }
+    };
+    template <class V1, class V2> requires (!has_array_operand<V1,V2>)
+    KOKKOS_INLINE_FUNCTION auto maximum( V1 const & l , V2 const & r ) {
+      return binary( l , r , MaximumOp{} );
+    }
+    template <class V1, class V2> requires has_array_operand<V1,V2>
+    inline auto maximum( V1 const & l , V2 const & r ) {
+      return binary( l , r , MaximumOp{} );
+    }
+
+    struct Atan2Op{
+      template <class V1,class V2> requires std::is_floating_point_v<V1> && std::is_floating_point_v<V2>
+      KOKKOS_INLINE_FUNCTION auto operator()(V1 l,V2 r)const{return Kokkos::atan2(l,r);}
+    };
+    template <class V1, class V2> requires (!has_array_operand<V1,V2> && !(std::is_arithmetic_v<V1> && std::is_arithmetic_v<V2>))
+    KOKKOS_INLINE_FUNCTION auto atan2( V1 const & l , V2 const & r ) {
+      return binary( l , r , Atan2Op{} );
+    }
+    template <class V1, class V2> requires has_array_operand<V1,V2>
+    inline auto atan2( V1 const & l , V2 const & r ) {
+      return binary( l , r , Atan2Op{} );
+    }
+
 
 
 
@@ -507,6 +552,16 @@ namespace yakl {
     template <class V> requires yakl::is_Array<V>
     inline auto isinf( V const & v ) {
       return unary( v , IsinfOp{} );
+    }
+
+    struct IsfiniteOp{template <class V> requires std::is_floating_point_v<V> KOKKOS_INLINE_FUNCTION auto operator()(V v)const{return Kokkos::isfinite(v);} };
+    template <class V> requires (!yakl::is_Array<V> && !std::is_arithmetic_v<V>)
+    KOKKOS_INLINE_FUNCTION auto isfinite( V const & v ) {
+      return unary( v , IsfiniteOp{} );
+    }
+    template <class V> requires yakl::is_Array<V>
+    inline auto isfinite( V const & v ) {
+      return unary( v , IsfiniteOp{} );
     }
 
   }

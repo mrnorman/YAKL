@@ -44,6 +44,9 @@ namespace {
     errors += (a != b).data()[i] != (x != y);
     errors += (a && b).data()[i] != (x && y);
     errors += (a || b).data()[i] != (x || y);
+    errors += minimum(a,b).data()[i] != std::min(x,y);
+    errors += maximum(a,b).data()[i] != std::max(x,y);
+    errors += !close_enough(atan2(a,b).data()[i],std::atan2(x,y));
 
     // Exercise mixed value types and both scalar/SArray operand orders in device code as well.
     errors += !close_enough((a+2.).data()[i],x+2.);
@@ -62,6 +65,12 @@ namespace {
     errors += (2. >  b).data()[i] != (2. >  y);
     errors += (a <= 2.).data()[i] != (x <= 2.);
     errors += (2. >= b).data()[i] != (2. >= y);
+    errors += minimum(a,2.).data()[i] != std::min(x,2.);
+    errors += minimum(2.,b).data()[i] != std::min(2.,y);
+    errors += maximum(a,2.).data()[i] != std::max(x,2.);
+    errors += maximum(2.,b).data()[i] != std::max(2.,y);
+    errors += !close_enough(atan2(a,2.).data()[i],std::atan2(x,2.));
+    errors += !close_enough(atan2(2.,b).data()[i],std::atan2(2.,y));
     errors += (a == x ).data()[i] != true;
     errors += (y == b ).data()[i] != true;
     errors += (a != 0.).data()[i] != true;
@@ -91,6 +100,7 @@ namespace {
     errors += !close_enough(round(a).data()[i],std::round(x));
     errors += isnan(a).data()[i] != std::isnan(x);
     errors += isinf(a).data()[i] != std::isinf(x);
+    errors += isfinite(a).data()[i] != std::isfinite(x);
     return errors;
   }
 
@@ -250,6 +260,17 @@ namespace {
     check_sum(2.*b,13.);
     check_sum(a/2.,1.25);
     check_sum(2./b,2./1.25+2./1.5+2./1.75+1.);
+    check_sum(minimum(a,b),2.5);
+    check_sum(maximum(a,b),6.5);
+    check_sum(minimum(a,2.),2.5);
+    check_sum(minimum(0.5,b),2.);
+    check_sum(maximum(a,2.),8.);
+    check_sum(maximum(0.5,b),6.5);
+    double const expected_atan2 = std::atan2(0.25,1.25) + std::atan2(0.5,1.5) +
+                                  std::atan2(0.75,1.75) + std::atan2(1.,2.);
+    check_sum(atan2(a,b),expected_atan2);
+    check_sum(atan2(a,2.),std::atan2(0.25,2.) + std::atan2(0.5,2.) +
+                           std::atan2(0.75,2.) + std::atan2(1.,2.));
     if (count(a < b) != 4 || count(a > b) != 0 || count(a <= b) != 4 || count(a >= b) != 0 ||
         count(a == b) != 0 || count(a != b) != 4 || count(a && b) != 4 || count(a || b) != 4) {
       Kokkos::abort("dynamic Array binary componentwise operator failed");
@@ -282,6 +303,7 @@ namespace {
     check_sum(ceil (a),4.);
     check_sum(round(a),3.);
     if (count(isnan(a)) != 0 || count(isinf(a)) != 0) Kokkos::abort("dynamic Array classification operation failed");
+    if (count(isfinite(a)) != 4) Kokkos::abort("dynamic Array finite classification failed");
   }
 
 
