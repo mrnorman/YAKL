@@ -5,9 +5,29 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YAKL_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 MATRIX_BUILD_ROOT="${YAKL_KOKKOS_MATRIX_BUILD_ROOT:-${SCRIPT_DIR}/kokkos-matrix}"
-VERSIONS=(4.7.00 5.2.0)
+VERSIONS=(4.7.00 5.2.0 5.3.1)
 INDEX_WIDTHS=(64 32)
 FAILED_CONFIGURATIONS=()
+
+if (( $# > 1 )); then
+  echo "Usage: $0 [kokkos-version]" >&2
+  exit 2
+fi
+
+if (( $# == 1 )); then
+  VERSION_SUPPORTED=0
+  for SUPPORTED_VERSION in "${VERSIONS[@]}"; do
+    if [[ "$1" == "${SUPPORTED_VERSION}" ]]; then
+      VERSION_SUPPORTED=1
+      break
+    fi
+  done
+  if (( VERSION_SUPPORTED == 0 )); then
+    echo "ERROR: Unsupported Kokkos version '$1'. Supported versions: ${VERSIONS[*]}" >&2
+    exit 2
+  fi
+  VERSIONS=("$1")
+fi
 
 for VERSION in "${VERSIONS[@]}"; do
   KOKKOS_SOURCE="${YAKL_ROOT}/external/kokkos-${VERSION}"

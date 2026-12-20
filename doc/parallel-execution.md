@@ -104,8 +104,8 @@ Both values are passed to Kokkos `LaunchBounds`; they do not themselves request 
 ## Autotuning
 
 `yakl::autotune::parallel_for` and `parallel_for_F` require an explicit stable string label. For each label and shape,
-autotuning considers the untiled Kokkos-default configuration followed by launch bounds `64`, `128`, `256`, `512`, and
-`1024`. Each configuration is visited five times; the first timing is discarded and later timings are accumulated. Once
+autotuning considers the untiled Kokkos-default configuration followed by launch bounds `64`, `128`, `256`, and `512`. Each
+configuration is visited five times; the first timing is discarded and later timings are accumulated. Once
 all configurations have been visited, subsequent calls use the best measured configuration.
 
 ```cpp

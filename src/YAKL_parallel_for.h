@@ -489,8 +489,8 @@ namespace yakl {
 
   template <class F, int N, bool simple, class Style>
   KOKKOS_FORCEINLINE_FUNCTION void call_parallel_for_functor( Bounds<N,Style,simple> const & bounds ,
-                                                               F                      const & f      ,
-                                                               uindex_t                       iglob  ) {
+                                                              F                      const & f      ,
+                                                              uindex_t                       iglob  ) {
     if constexpr (simple) {
       if constexpr (N==1) {
         uindex_t i0; bounds.unpack(iglob,i0); f(i0);
@@ -534,25 +534,12 @@ namespace yakl {
 
   template <int MaxThreadsPerBlock, int MinBlocksPerSM, class F, int N, bool simple, class Style>
   inline void launch_parallel_for( std::string                    str    ,
-                                           Bounds<N,Style,simple> const & bounds ,
-                                           F                      const & f      ) {
+                                   Bounds<N,Style,simple> const & bounds ,
+                                   F                      const & f      ) {
     using Policy = Kokkos::RangePolicy<Kokkos::LaunchBounds<MaxThreadsPerBlock,MinBlocksPerSM>,Kokkos::IndexType<uindex_t>>;
     Kokkos::parallel_for( str , Policy(0,bounds.nIter) , KOKKOS_LAMBDA (uindex_t iglob) {
       call_parallel_for_functor(bounds,f,iglob);
     });
-  }
-
-
-
-  template <class F, int N, bool simple, class Style>
-  inline void parallel_for( std::string                    str    ,
-                            Bounds<N,Style,simple> const & bounds ,
-                            F                      const & f      ) {
-    if (bounds.nIter == 0) return;
-    if constexpr (yakl_auto_profile) timer_start(str);
-    launch_parallel_for<0,0>(str,bounds,f);
-    if constexpr (yakl_auto_profile) timer_stop(str);
-    if constexpr (yakl_auto_fence) Kokkos::fence();
   }
 
 
@@ -570,6 +557,13 @@ namespace yakl {
   }
 
 
+
+  template <class F, int N, bool simple, class Style>
+  inline void parallel_for( std::string                    str    ,
+                            Bounds<N,Style,simple> const & bounds ,
+                            F                      const & f      ) {
+    parallel_for( str , bounds , f , Config<YAKL_DEFAULT_MAX_THREADS,0>{} );
+  }
 
   template <class F, int N, bool simple, class Style>
   inline void parallel_for( Bounds<N,Style,simple> const & bounds , F const & f ) {

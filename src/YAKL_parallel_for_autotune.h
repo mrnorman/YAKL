@@ -8,8 +8,7 @@ namespace yakl {
                                       Config<64,0>,
                                       Config<128,0>,
                                       Config<256,0>,
-                                      Config<512,0>,
-                                      Config<1024,0>>;
+                                      Config<512,0>>;
     inline constexpr int configuration_count = std::tuple_size_v<ConfigListType>;
 
     struct AutotuneContext {
