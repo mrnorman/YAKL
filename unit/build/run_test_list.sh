@@ -2,26 +2,19 @@
 
 set -uo pipefail
 
-if (( $# != 2 )); then
-  echo "Usage: $0 <machine-name> <configuration-list>" >&2
+if (( $# != 1 )); then
+  echo "Usage: $0 <configuration-list>" >&2
   exit 2
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YAKL_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-MACHINE_NAME="$1"
-MACHINE_TITLE="${MACHINE_NAME^}"
-MACHINE_DIR="${SCRIPT_DIR}/machines/${MACHINE_NAME}"
-MATRIX_BUILD_ROOT="${YAKL_MACHINE_MATRIX_BUILD_ROOT:-${SCRIPT_DIR}/kokkos-matrix/${MACHINE_NAME}}"
-CONFIGURATION_LIST="$2"
+MATRIX_BUILD_ROOT="${YAKL_MACHINE_MATRIX_BUILD_ROOT:-${SCRIPT_DIR}/kokkos-matrix}"
+CONFIGURATION_LIST="$1"
 CONFIG_ENVIRONMENTS=()
 CONFIG_VERSIONS=()
 FAILED_CONFIGURATIONS=()
 
-if [[ ! -d "${MACHINE_DIR}" ]]; then
-  echo "ERROR: No machine environments found under ${MACHINE_DIR}" >&2
-  exit 1
-fi
 if [[ ! -f "${CONFIGURATION_LIST}" ]]; then
   echo "ERROR: Configuration list not found: ${CONFIGURATION_LIST}" >&2
   exit 1
@@ -34,18 +27,18 @@ while IFS=$' \t' read -r ENVIRONMENT_FILE KOKKOS_VERSION EXTRA || [[ -n "${ENVIR
     continue
   fi
   if [[ -z "${KOKKOS_VERSION:-}" || -n "${EXTRA:-}" ]]; then
-    echo "ERROR: Expected '<environment.env> <kokkos-version>' at ${CONFIGURATION_LIST}:${LINE_NUMBER}" >&2
+    echo "ERROR: Expected '<environment-path.env> <kokkos-version>' at ${CONFIGURATION_LIST}:${LINE_NUMBER}" >&2
     exit 2
   fi
-  case "${ENVIRONMENT_FILE}" in
-    "${MACHINE_NAME}"_*.env) ;;
-    *)
-      echo "ERROR: Environment must be a ${MACHINE_NAME}_*.env file: ${ENVIRONMENT_FILE}" >&2
-      exit 2
-      ;;
-  esac
-  if [[ ! -f "${MACHINE_DIR}/${ENVIRONMENT_FILE}" ]]; then
-    echo "ERROR: Environment file not found: ${MACHINE_DIR}/${ENVIRONMENT_FILE}" >&2
+  if [[ "${ENVIRONMENT_FILE}" != *.env ]]; then
+    echo "ERROR: Environment path must end in .env: ${ENVIRONMENT_FILE}" >&2
+    exit 2
+  fi
+  if [[ "${ENVIRONMENT_FILE}" != /* ]]; then
+    ENVIRONMENT_FILE="${PWD}/${ENVIRONMENT_FILE}"
+  fi
+  if [[ ! -f "${ENVIRONMENT_FILE}" ]]; then
+    echo "ERROR: Environment file not found: ${ENVIRONMENT_FILE}" >&2
     exit 1
   fi
   if [[ ! -f "${YAKL_ROOT}/external/kokkos-${KOKKOS_VERSION}/CMakeLists.txt" ]]; then
@@ -62,7 +55,7 @@ if (( ${#CONFIG_ENVIRONMENTS[@]} == 0 )); then
   exit 1
 fi
 
-echo "${MACHINE_TITLE} selected test matrix"
+echo "Selected test matrix"
 echo "  Configuration pairs: ${#CONFIG_ENVIRONMENTS[@]}"
 echo "  Index widths: 64 32"
 echo "  Configuration list: ${CONFIGURATION_LIST}"
@@ -71,7 +64,11 @@ echo "  Build root: ${MATRIX_BUILD_ROOT}"
 for CONFIGURATION_INDEX in "${!CONFIG_ENVIRONMENTS[@]}"; do
   ENVIRONMENT_FILE="${CONFIG_ENVIRONMENTS[${CONFIGURATION_INDEX}]}"
   KOKKOS_VERSION="${CONFIG_VERSIONS[${CONFIGURATION_INDEX}]}"
-  ENVIRONMENT_NAME="${ENVIRONMENT_FILE%.env}"
+  ENVIRONMENT_NAME="${ENVIRONMENT_FILE##*/}"
+  ENVIRONMENT_NAME="${ENVIRONMENT_NAME%.env}"
+  ENVIRONMENT_PATH_HASH="$(printf '%s' "${ENVIRONMENT_FILE}" | cksum)"
+  ENVIRONMENT_PATH_HASH="${ENVIRONMENT_PATH_HASH%% *}"
+  ENVIRONMENT_BUILD_ROOT="${MATRIX_BUILD_ROOT}/${ENVIRONMENT_NAME}-${ENVIRONMENT_PATH_HASH}"
 
   echo
   echo "======================================================================"
@@ -79,8 +76,9 @@ for CONFIGURATION_INDEX in "${!CONFIG_ENVIRONMENTS[@]}"; do
   echo "======================================================================"
 
   if (
-    source "${MACHINE_DIR}/${ENVIRONMENT_FILE}" || exit 1
-    export YAKL_KOKKOS_MATRIX_BUILD_ROOT="${MATRIX_BUILD_ROOT}/${ENVIRONMENT_NAME}"
+    ulimit -c 0
+    source "${ENVIRONMENT_FILE}" || exit 1
+    export YAKL_KOKKOS_MATRIX_BUILD_ROOT="${ENVIRONMENT_BUILD_ROOT}"
     "${SCRIPT_DIR}/test_kokkos_versions.sh" "${KOKKOS_VERSION}"
   ); then
     echo "${ENVIRONMENT_FILE} + Kokkos ${KOKKOS_VERSION}: PASS"
@@ -93,8 +91,8 @@ done
 echo
 echo "======================================================================"
 if (( ${#FAILED_CONFIGURATIONS[@]} != 0 )); then
-  echo "${MACHINE_TITLE} matrix failed for: ${FAILED_CONFIGURATIONS[*]}" >&2
+  echo "Selected matrix failed for: ${FAILED_CONFIGURATIONS[*]}" >&2
   exit 1
 fi
 
-echo "All selected ${MACHINE_NAME} configuration pairs passed with both index widths"
+echo "All selected configuration pairs passed with both index widths"

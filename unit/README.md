@@ -31,65 +31,42 @@ returns a failure status if any configuration fails. To limit build parallelism,
 YAKL_BUILD_JOBS=8 ./test_kokkos_versions.sh
 ```
 
-### Run selected thatchroof configurations
+### Run selected environment/version pairs
 
-On thatchroof, create a whitespace-separated list of environment-file and Kokkos-version pairs. Blank lines and lines beginning
-with `#` are ignored; each pair runs both index widths. For example, save this as `thatchroof-pairs.txt` in `unit/build`:
-
-```bash
-thatchroof_gpu_debug.env 4.7.00
-thatchroof_gpu_debug.env 5.2.0
-thatchroof_gpu_debug.env 5.3.1
-thatchroof_openmp.env 5.3.1
-thatchroof_threads.env 5.3.1
-```
-
-Run the selected pairs from `unit/build`:
+Create a whitespace-separated pair list. Each non-comment row contains an absolute or relative environment-file path and one
+Kokkos version; blank lines and lines beginning with `#` are ignored. Relative environment paths are resolved from the
+directory where you run the script. For example, save this as `frontier-pairs.txt` in `unit/build` to test all versions on the
+debug HIP environment and only Kokkos 5.3.1 on the other three environments:
 
 ```bash
-./test_thatchroof_matrix.sh thatchroof-pairs.txt
+machines/frontier/frontier_amd_hip_debug.env 4.7.00
+machines/frontier/frontier_amd_hip_debug.env 5.2.0
+machines/frontier/frontier_amd_hip_debug.env 5.3.1
+machines/frontier/frontier_amd_hip.env 5.3.1
+machines/frontier/frontier_cpu.env 5.3.1
+machines/frontier/frontier_openmp.env 5.3.1
 ```
 
-Each pair is run sequentially with independent build trees under
-`unit/build/kokkos-matrix/thatchroof/<environment>/<version>/index<width>`. The driver continues after failures and returns a
-failure status if any pair fails. `YAKL_BUILD_JOBS` limits build parallelism. To place the matrix builds elsewhere, set
-`YAKL_THATCHROOF_MATRIX_BUILD_ROOT`:
+From `unit/build`, pass only the pair-list file to the generic runner:
 
 ```bash
-YAKL_BUILD_JOBS=8 \
-YAKL_THATCHROOF_MATRIX_BUILD_ROOT=/tmp/yakl-thatchroof-matrix \
-./test_thatchroof_matrix.sh thatchroof-pairs.txt
+./test_machine_matrix.sh frontier-pairs.txt
 ```
 
-### Run selected Frontier configurations
-
-On a Frontier compute node, use the same pair-list format. This example tests all versions on the debug HIP environment and only
-Kokkos 5.3.1 on the other three environments. Save it as `frontier-pairs.txt` in `unit/build`:
-
-```bash
-frontier_amd_hip_debug.env 4.7.00
-frontier_amd_hip_debug.env 5.2.0
-frontier_amd_hip_debug.env 5.3.1
-frontier_amd_hip.env 5.3.1
-frontier_cpu.env 5.3.1
-frontier_openmp.env 5.3.1
-```
-
-Run the selected pairs from `unit/build`:
-
-```bash
-./test_frontier_matrix.sh frontier-pairs.txt
-```
-
-The driver runs only listed pairs, with both index widths for each pair. Builds are isolated under
-`unit/build/kokkos-matrix/frontier/<environment>/<version>/index<width>`. Use `YAKL_BUILD_JOBS` to limit build parallelism or
-`YAKL_FRONTIER_MATRIX_BUILD_ROOT` to relocate the build trees:
+The runner sources each listed environment and tests only its specified Kokkos version, using both index widths. It continues
+after failures and returns a failure status if any pair fails. Environment paths can also be absolute. Use
+`YAKL_BUILD_JOBS` to limit build parallelism or the generic `YAKL_MACHINE_MATRIX_BUILD_ROOT` variable to relocate the build
+trees:
 
 ```bash
 YAKL_BUILD_JOBS=16 \
-YAKL_FRONTIER_MATRIX_BUILD_ROOT="$SCRATCH/yakl-frontier-matrix" \
-./test_frontier_matrix.sh frontier-pairs.txt
+YAKL_MACHINE_MATRIX_BUILD_ROOT="$SCRATCH/yakl-kokkos-matrix" \
+./test_machine_matrix.sh frontier-pairs.txt
 ```
+
+The same runner accepts any environment file path, including files under `machines/thatchroof/`; it does not select or detect a
+machine. Run the list on a host that supports every environment it names, since the sourced environment files load
+machine-specific modules and toolchains.
 
 For CUDA builds, the matrix can select toolkits for Kokkos 4.7 and 5.2 through `YAKL_KOKKOS_4_7_CUDA_ROOT` and
 `YAKL_KOKKOS_5_2_CUDA_ROOT`; Kokkos 5.3.1 uses the toolchain from the sourced environment. On thatchroof, the GPU-debug
