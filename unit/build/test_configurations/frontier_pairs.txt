@@ -1,0 +1,6 @@
+machines/frontier/frontier_amd_hip_debug.env 4.7.00
+machines/frontier/frontier_amd_hip_debug.env 5.2.0
+machines/frontier/frontier_amd_hip_debug.env 5.3.1
+machines/frontier/frontier_amd_hip.env       5.3.1
+machines/frontier/frontier_cpu.env           5.3.1
+machines/frontier/frontier_openmp.env        5.3.1

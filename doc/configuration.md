@@ -84,7 +84,8 @@ build.
 `YAKL_SCOPE(name,value)` creates a reference suitable for capture in a `KOKKOS_LAMBDA`; CUDA builds route it through a
 no-inline helper to avoid problematic capture transformations. `YAKL_AUTO_LABEL()` produces a source-derived kernel label.
 These macros are implementation conveniences available to users, but normal code can usually capture an array directly and
-provide an explicit descriptive label.
+provide an explicit descriptive label. For details on `YAKL_DEFAULT_MAX_THREADS`, see
+[`src/YAKL_defines.h`](../src/YAKL_defines.h).
 
 ## CMake and test-only switches
 

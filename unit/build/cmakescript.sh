@@ -5,7 +5,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 UNIT_SOURCE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 YAKL_ROOT="$(cd "${UNIT_SOURCE_DIR}/.." && pwd)"
-Kokkos_HOME="${Kokkos_HOME:-${YAKL_ROOT}/external/kokkos-5.2.0}"
+Kokkos_HOME="${Kokkos_HOME:-${YAKL_ROOT}/external/kokkos-5.3.1}"
 
 if [[ ! -f "${Kokkos_HOME}/CMakeLists.txt" ]]; then
   echo "ERROR: Kokkos_HOME is not a Kokkos source tree: ${Kokkos_HOME}" >&2

@@ -89,10 +89,23 @@ namespace yakl {
 
 #if defined(KOKKOS_ENABLE_HIP)
 #define YAKL_SCOPE(a,b) auto &a = b
+// This is particularly important for HIP backends because the compiler has a habit of
+// successfully compiling kernels it knows it cannot launch with the default MaxThreads LaunchBounds.
+// The user then gets a confusing error message at runtime with no sense of why it's failing.
+// This behavior appears to be getting worse with more recent versions of the HIP compiler, not better.
+#ifndef YAKL_DEFAULT_MAX_THREADS
+#define YAKL_DEFAULT_MAX_THREADS 256
+#endif
 #elif defined(KOKKOS_ENABLE_CUDA)
 #define YAKL_SCOPE(a,b) auto &a = yakl::cuda_capture_reference(b)
+#ifndef YAKL_DEFAULT_MAX_THREADS
+#define YAKL_DEFAULT_MAX_THREADS 128
+#endif
 #else
 #define YAKL_SCOPE(a,b) auto &a = std::ref(b).get()
+#ifndef YAKL_DEFAULT_MAX_THREADS
+#define YAKL_DEFAULT_MAX_THREADS 0
+#endif
 #endif
 
 namespace yakl {

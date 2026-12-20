@@ -6,3 +6,7 @@
 	path = external/kokkos-5.2.0
 	url = git@github.com:kokkos/kokkos.git
 	update = none
+[submodule "external/kokkos-5.3.1"]
+	path = external/kokkos-5.3.1
+	url = git@github.com:kokkos/kokkos.git
+	update = none
